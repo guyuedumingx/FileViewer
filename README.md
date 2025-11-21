@@ -1,70 +1,179 @@
-# Getting Started with Create React App
+# File Viewer - Electron 文件预览器
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+基于 Electron + React + Tailwind CSS 构建的文件预览器，支持通过 WebSocket 接收外部 URL 输入。
 
-## Available Scripts
+## 功能特性
 
-In the project directory, you can run:
+- ✅ 双窗口分屏预览（上下两个 iframe）
+- ✅ 支持本地文件（PDF、图片等）和 HTTP/HTTPS URL
+- ✅ WebSocket 实时通信，支持外部程序输入 URLs
+- ✅ 可拖拽调整窗口大小比例
+- ✅ 侧边栏资源管理器，支持列表和历史记录
+- ✅ 美观的现代化 UI（Tailwind CSS + Lucide Icons）
+- ✅ iframe 缓存机制，切换不刷新
 
-### `npm start`
+## 安装依赖
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+```bash
+npm install
+```
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## 运行应用
 
-### `npm test`
+```bash
+npm start
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+这会同时启动：
+- React 开发服务器（端口 3000）
+- Electron 应用
+- Express 文件服务器（端口 8000）
+- WebSocket 服务器（端口 8001）
 
-### `npm run build`
+## 通过 WebSocket 发送 URLs
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### 方法 1: 使用 Node.js 客户端
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```javascript
+const WebSocket = require('ws');
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+const ws = new WebSocket('ws://localhost:8001');
 
-### `npm run eject`
+ws.on('open', () => {
+  // 发送 URL 列表
+  ws.send(JSON.stringify({
+    type: 'set-urls',
+    urls: [
+      'https://www.wikipedia.org',
+      'https://react.dev',
+      '/Users/yourname/Documents/file.pdf',  // 本地文件路径
+      '/Users/yourname/Pictures/image.jpg'    // 本地图片路径
+    ]
+  }));
+});
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+ws.on('message', (data) => {
+  console.log('收到消息:', data.toString());
+});
+```
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### 方法 2: 使用 Python 客户端
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```python
+import asyncio
+import websockets
+import json
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+async def send_urls():
+    uri = "ws://localhost:8001"
+    async with websockets.connect(uri) as websocket:
+        # 发送 URL 列表
+        message = json.dumps({
+            "type": "set-urls",
+            "urls": [
+                "https://www.wikipedia.org",
+                "https://react.dev",
+                "/Users/yourname/Documents/file.pdf",  # 本地文件路径
+                "/Users/yourname/Pictures/image.jpg"   # 本地图片路径
+            ]
+        })
+        await websocket.send(message)
+        
+        # 接收响应
+        response = await websocket.recv()
+        print(f"收到: {response}")
 
-## Learn More
+asyncio.run(send_urls())
+```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### 方法 3: 使用 HTTP API（备用）
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+```bash
+curl -X POST http://localhost:8000/api/preview-urls \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "urls": [
+      "https://www.wikipedia.org",
+      "https://react.dev",
+      "/Users/yourname/Documents/file.pdf"
+    ]
+  }'
+```
 
-### Code Splitting
+## WebSocket 消息格式
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+### 发送消息（客户端 → 服务器）
 
-### Analyzing the Bundle Size
+```json
+{
+  "type": "set-urls",
+  "urls": [
+    "https://example.com",
+    "/absolute/path/to/file.pdf"
+  ]
+}
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+### 接收消息（服务器 → 客户端）
 
-### Making a Progressive Web App
+```json
+{
+  "type": "urls-updated",
+  "urls": [
+    "https://example.com",
+    "/absolute/path/to/file.pdf"
+  ]
+}
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+## 支持的 URL 格式
 
-### Advanced Configuration
+1. **HTTP/HTTPS URL**: 直接显示在 iframe 中
+   - `https://www.example.com`
+   - `http://localhost:3000`
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+2. **本地文件路径**: 通过 Express 服务器映射
+   - `/Users/username/Documents/file.pdf`
+   - `/Users/username/Pictures/image.jpg`
+   - 访问地址: `http://localhost:8000/files<绝对路径>`
 
-### Deployment
+## 使用说明
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+1. **启动应用**: 运行 `npm start`
+2. **发送 URLs**: 通过 WebSocket 或 HTTP API 发送要预览的 URL 列表
+3. **选择 URL**: 在左侧边栏点击 URL，会在当前激活的窗口（上方/下方）显示
+4. **切换窗口**: 点击窗口区域激活对应的窗口控制权
+5. **调整大小**: 拖拽中间的分隔线调整上下窗口比例
+6. **添加 URL**: 在底部输入框输入 URL 或本地路径，点击 + 按钮添加
 
-### `npm run build` fails to minify
+## 技术栈
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- **Electron**: 桌面应用框架
+- **React**: UI 框架
+- **Tailwind CSS**: 样式框架
+- **Lucide React**: 图标库
+- **WebSocket (ws)**: WebSocket 服务器
+- **Express**: HTTP 服务器和文件服务
+
+## 开发
+
+```bash
+# 安装依赖
+npm install
+
+# 启动开发模式
+npm start
+
+# 构建生产版本
+npm run build
+
+# 运行测试
+npm test
+```
+
+## 注意事项
+
+- 本地文件路径必须是绝对路径
+- WebSocket 服务器运行在 `ws://localhost:8001`
+- HTTP API 服务器运行在 `http://localhost:8000`
+- 生产环境请限制文件服务器的可访问目录范围
