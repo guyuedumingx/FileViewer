@@ -17,6 +17,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // 移除文件打开事件监听器
   removeFileOpenedListener: () => {
     ipcRenderer.removeAllListeners('file-opened');
+  },
+
+  // 设置窗口置顶
+  setAlwaysOnTop: (flag) => {
+    return ipcRenderer.invoke('set-always-on-top', flag);
+  },
+
+  // 获取窗口置顶状态
+  isAlwaysOnTop: () => {
+    return ipcRenderer.invoke('is-always-on-top');
   }
 });
 

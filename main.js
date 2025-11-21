@@ -3,7 +3,7 @@
  * 负责创建和管理应用窗口，初始化各种服务
  */
 
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -54,7 +54,33 @@ function createWindow() {
     win.webContents.openDevTools();
   }
 
+  // 注册 IPC 处理器
+  registerIpcHandlers(win);
+
   return win;
+}
+
+/**
+ * 注册 IPC 处理器
+ * @param {BrowserWindow} win - 窗口实例
+ */
+function registerIpcHandlers(win) {
+  // 设置窗口置顶
+  ipcMain.handle('set-always-on-top', (event, flag) => {
+    if (win && !win.isDestroyed()) {
+      win.setAlwaysOnTop(flag);
+      return true;
+    }
+    return false;
+  });
+
+  // 获取窗口置顶状态
+  ipcMain.handle('is-always-on-top', () => {
+    if (win && !win.isDestroyed()) {
+      return win.isAlwaysOnTop();
+    }
+    return false;
+  });
 }
 
 /**

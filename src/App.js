@@ -25,6 +25,7 @@ const App = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [sidebarTab, setSidebarTab] = useState('list'); // 'list' | 'history'
   const [isSingleWindow, setIsSingleWindow] = useState(false); // 单窗口模式
+  const [isAlwaysOnTop, setIsAlwaysOnTop] = useState(false); // 窗口置顶状态
   
   // --- 缓存/预加载控制 ---
   // 记录所有已经加载过的 URL，保证前5个默认加载，后续点击的也会加入
@@ -227,6 +228,32 @@ const App = () => {
     setIsSingleWindow(prev => !prev);
   }, []);
 
+  /**
+   * 切换窗口置顶状态
+   */
+  const handleToggleAlwaysOnTop = useCallback(async () => {
+    if (window.electronAPI) {
+      try {
+        const newState = !isAlwaysOnTop;
+        await window.electronAPI.setAlwaysOnTop(newState);
+        setIsAlwaysOnTop(newState);
+      } catch (error) {
+        console.error('设置窗口置顶失败:', error);
+      }
+    }
+  }, [isAlwaysOnTop]);
+
+  // 初始化时获取窗口置顶状态
+  useEffect(() => {
+    if (window.electronAPI) {
+      window.electronAPI.isAlwaysOnTop().then(state => {
+        setIsAlwaysOnTop(state);
+      }).catch(err => {
+        console.error('获取窗口置顶状态失败:', err);
+      });
+    }
+  }, []);
+
   // --- 监听系统文件打开事件 ---
   useEffect(() => {
     // 检查是否在 Electron 环境中
@@ -273,6 +300,8 @@ const App = () => {
           setActivePane={setActivePane}
           isSingleWindow={isSingleWindow}
           isConnected={isConnected}
+          isAlwaysOnTop={isAlwaysOnTop}
+          onToggleAlwaysOnTop={handleToggleAlwaysOnTop}
         />
 
         {/* 预览窗口 */}

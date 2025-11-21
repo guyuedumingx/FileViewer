@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { Menu } from 'lucide-react';
+import { Menu, Pin, PinOff } from 'lucide-react';
 
 /**
  * 顶部工具栏组件
@@ -13,13 +13,17 @@ import { Menu } from 'lucide-react';
  * @param {Function} setActivePane - 设置激活窗格回调
  * @param {boolean} isSingleWindow - 是否单窗口模式
  * @param {boolean} isConnected - WebSocket 是否连接
+ * @param {boolean} isAlwaysOnTop - 是否置顶
+ * @param {Function} onToggleAlwaysOnTop - 切换置顶状态回调
  */
 const Toolbar = ({
   onToggleSidebar,
   activePane,
   setActivePane,
   isSingleWindow,
-  isConnected
+  isConnected,
+  isAlwaysOnTop,
+  onToggleAlwaysOnTop
 }) => {
   return (
     <div className="h-10 bg-white border-b border-gray-200 flex items-center px-2 gap-3 shrink-0 z-20">
@@ -62,6 +66,21 @@ const Toolbar = ({
       </div>
       
       <div className="flex-1" />
+      
+      {/* 置顶按钮 */}
+      <button
+        onClick={onToggleAlwaysOnTop}
+        className={`p-1.5 rounded transition-colors ${
+          isAlwaysOnTop
+            ? 'bg-blue-100 text-blue-600 hover:bg-blue-200'
+            : 'hover:bg-gray-100 text-gray-700'
+        }`}
+        title={isAlwaysOnTop ? '取消置顶' : '窗口置顶'}
+      >
+        {isAlwaysOnTop ? <Pin size={16} className="fill-current" /> : <PinOff size={16} />}
+      </button>
+      
+      <div className="h-4 w-px bg-gray-300 mx-1" />
       
       {/* 窗口模式指示 */}
       <div className="text-xs text-gray-500">
