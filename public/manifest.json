@@ -1,6 +1,6 @@
 {
-  "short_name": "React App",
-  "name": "Create React App Sample",
+  "short_name": "影像预览",
+  "name": "影像预览器",
   "icons": [
     {
       "src": "favicon.ico",
