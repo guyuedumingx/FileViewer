@@ -8,23 +8,24 @@
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^13.5.0",
     "antd": "^5.27.5",
+    "chokidar": "^3.6.0",
     "concurrently": "^9.2.1",
     "cors": "^2.8.5",
     "electron": "^31.0.0",
-    "express": "^4.19.2",
     "electron-is-dev": "^3.0.1",
+    "express": "^4.19.2",
     "jszip": "^3.10.1",
     "lucide-react": "^0.460.0",
     "pdfjs-dist": "^4.8.69",
     "react": "^19.2.0",
-    "react-excel-renderer": "^1.0.4",
-    "xlsx": "^0.18.5",
     "react-dom": "^19.2.0",
+    "react-excel-renderer": "^1.0.4",
     "react-pdf": "^9.0.0",
     "react-scripts": "5.0.1",
     "wait-on": "^9.0.1",
     "web-vitals": "^2.1.4",
-    "ws": "^8.16.0"
+    "ws": "^8.16.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.17",
@@ -39,6 +40,97 @@
   },
   "main": "main.js",
   "homepage": "./",
+  "build": {
+    "appId": "com.fileviewer.app",
+    "productName": "File Viewer",
+    "files": [
+      "build/**/*",
+      "main.js",
+      "preload.js",
+      "src/main/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.utilities",
+      "extendInfo": {
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "PDF Document",
+            "CFBundleTypeRole": "Viewer",
+            "LSItemContentTypes": ["com.adobe.pdf"],
+            "LSHandlerRank": "Owner"
+          },
+          {
+            "CFBundleTypeName": "Image",
+            "CFBundleTypeRole": "Viewer",
+            "LSItemContentTypes": [
+              "public.jpeg",
+              "public.png",
+              "public.gif",
+              "com.microsoft.bmp",
+              "public.tiff"
+            ],
+            "LSHandlerRank": "Owner"
+          },
+          {
+            "CFBundleTypeName": "Excel Document",
+            "CFBundleTypeRole": "Viewer",
+            "LSItemContentTypes": [
+              "org.openxmlformats.spreadsheetml.sheet",
+              "com.microsoft.excel.xls"
+            ],
+            "LSHandlerRank": "Owner"
+          }
+        ]
+      }
+    },
+    "win": {
+      "target": "nsis",
+      "fileAssociations": [
+        {
+          "ext": "pdf",
+          "name": "PDF Document",
+          "role": "Viewer"
+        },
+        {
+          "ext": ["jpg", "jpeg", "png", "gif", "bmp", "webp"],
+          "name": "Image",
+          "role": "Viewer"
+        },
+        {
+          "ext": ["xlsx", "xls", "xlsm", "xlsb"],
+          "name": "Excel Document",
+          "role": "Viewer"
+        }
+      ]
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Utility",
+      "fileAssociations": [
+        {
+          "ext": "pdf",
+          "mimeType": "application/pdf"
+        },
+        {
+          "ext": ["jpg", "jpeg"],
+          "mimeType": "image/jpeg"
+        },
+        {
+          "ext": "png",
+          "mimeType": "image/png"
+        },
+        {
+          "ext": "gif",
+          "mimeType": "image/gif"
+        },
+        {
+          "ext": ["xlsx", "xls"],
+          "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        }
+      ]
+    }
+  },
   "scripts": {
     "start": "concurrently \"npm:react-scripts:start\" \"wait-on http://localhost:3000 && npm:electron:start\"",
     "react-scripts:start": "react-scripts start",

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 
-const ExcelPreview = ({ serverUrl }) => {
+const ExcelPreview = ({ serverUrl, onLoadStart, onLoadEnd, onError }) => {
   const [workbook, setWorkbook] = useState(null);
   const [sheetNames, setSheetNames] = useState([]);
   const [activeSheet, setActiveSheet] = useState('');
@@ -14,6 +14,7 @@ const ExcelPreview = ({ serverUrl }) => {
       try {
         setIsLoading(true);
         setError(null);
+        if (onLoadStart) onLoadStart();
         
         const response = await fetch(serverUrl);
         const arrayBuffer = await response.arrayBuffer();
@@ -26,9 +27,13 @@ const ExcelPreview = ({ serverUrl }) => {
         if (names.length > 0) {
           setActiveSheet(names[0]);
         }
+        if (onLoadEnd) onLoadEnd();
       } catch (err) {
         console.error('Excel 加载错误:', err);
-        setError('无法加载 Excel 文件');
+        const errorMsg = '无法加载 Excel 文件';
+        setError(errorMsg);
+        if (onError) onError(errorMsg);
+        if (onLoadEnd) onLoadEnd();
       } finally {
         setIsLoading(false);
       }
@@ -37,6 +42,7 @@ const ExcelPreview = ({ serverUrl }) => {
     if (serverUrl) {
       loadExcel();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serverUrl]);
 
   useEffect(() => {

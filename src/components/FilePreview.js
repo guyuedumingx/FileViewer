@@ -9,7 +9,10 @@ import 'react-pdf/dist/esm/Page/TextLayer.css';
 const publicUrl = process.env.PUBLIC_URL || '';
 pdfjs.GlobalWorkerOptions.workerSrc = `${publicUrl}/pdf.worker.min.js`;
 
-const FilePreview = ({ url, serverUrl }) => {
+// 预设缩放比例（组件外部常量）
+const SCALE_PRESETS = [0.5, 0.75, 1.0, 1.5, 2.0, 3.0];
+
+const FilePreview = ({ url, serverUrl, onLoadStart, onLoadEnd, onError }) => {
   const containerRef = useRef(null);
   const [scale, setScale] = useState(1.0);
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -28,6 +31,10 @@ const FilePreview = ({ url, serverUrl }) => {
   useEffect(() => {
     setIsImage(isImageFile(url));
     setIsPdf(isPdfFile(url));
+    
+    // 通知开始加载（只在 URL 变化时调用，不依赖回调函数）
+    if (onLoadStart) onLoadStart();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url]);
 
   // 同步 pageInput 和 pageNumber
@@ -35,31 +42,40 @@ const FilePreview = ({ url, serverUrl }) => {
     setPageInput(pageNumber.toString());
   }, [pageNumber]);
 
-  // 预设缩放比例
-  const scalePresets = [0.5, 0.75, 1.0, 1.5, 2.0, 3.0];
-
   // 缩放处理 - Ctrl/Cmd + 滚轮缩放，普通滚轮滚动
-  const handleWheel = useCallback((e) => {
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      e.stopPropagation();
-      const delta = e.deltaY > 0 ? -0.1 : 0.1;
-      setScale(prev => {
-        const newScale = Math.max(0.5, Math.min(5, prev + delta));
-        // 如果接近预设值，更新预设值
-        const closestPreset = scalePresets.find(p => Math.abs(p - newScale) < 0.05);
-        if (closestPreset) {
-          setPresetScale(closestPreset);
-        }
-        return newScale;
-      });
-    } else {
-      // 普通滚轮：上下滚动
-      e.preventDefault();
-      if (containerRef.current) {
-        containerRef.current.scrollTop += e.deltaY;
+  // 使用 useEffect 手动添加事件监听器，设置 passive: false 以允许 preventDefault
+  // 使用捕获阶段确保事件在 PDF 内容之前被捕获
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const handleWheel = (e) => {
+      // 只在 Ctrl/Cmd + 滚轮时处理缩放并阻止默认行为
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        const delta = e.deltaY > 0 ? -0.1 : 0.1;
+        setScale(prev => {
+          const newScale = Math.max(0.5, Math.min(5, prev + delta));
+          // 如果接近预设值，更新预设值
+          const closestPreset = SCALE_PRESETS.find(p => Math.abs(p - newScale) < 0.05);
+          if (closestPreset) {
+            setPresetScale(closestPreset);
+          }
+          return newScale;
+        });
+        return false; // 阻止事件继续传播
       }
-    }
+      // 普通滚轮：不阻止默认行为，让浏览器自然滚动
+    };
+
+    // 添加事件监听器，使用捕获阶段确保事件被捕获
+    // 设置 passive: false 以允许在需要时 preventDefault
+    container.addEventListener('wheel', handleWheel, { passive: false, capture: true });
+
+    return () => {
+      container.removeEventListener('wheel', handleWheel, { capture: true });
+    };
   }, []);
 
   // 图片旋转
@@ -73,6 +89,12 @@ const FilePreview = ({ url, serverUrl }) => {
 
   // 预设缩放
   const handlePresetScale = (preset) => {
+    setPresetScale(preset);
+    setScale(preset);
+  };
+
+  // PDF 预设缩放（与图片预览保持一致）
+  const handlePdfPresetScale = (preset) => {
     setPresetScale(preset);
     setScale(preset);
   };
@@ -114,6 +136,16 @@ const FilePreview = ({ url, serverUrl }) => {
     setNumPages(numPages);
     setPageNumber(1);
     setPageInput('1');
+    if (onLoadEnd) onLoadEnd();
+  };
+
+  // PDF 加载失败
+  const onDocumentLoadError = (error) => {
+    console.error('PDF 加载失败:', error);
+    if (onError) {
+      onError('PDF 文件加载失败，请检查文件是否损坏或路径是否正确');
+    }
+    if (onLoadEnd) onLoadEnd();
   };
 
   // PDF 翻页
@@ -157,7 +189,6 @@ const FilePreview = ({ url, serverUrl }) => {
     <div
       ref={containerRef}
       className="w-full h-full overflow-auto bg-gray-100"
-      onWheel={handleWheel}
       style={{ cursor: isDragging ? 'grabbing' : 'default' }}
     >
       {isImage && (
@@ -181,6 +212,15 @@ const FilePreview = ({ url, serverUrl }) => {
                 pointerEvents: 'none',
               }}
               draggable={false}
+              onLoad={() => {
+                if (onLoadEnd) onLoadEnd();
+              }}
+              onError={(e) => {
+                if (onError) {
+                  onError('图片加载失败，请检查文件路径是否正确');
+                }
+                if (onLoadEnd) onLoadEnd();
+              }}
             />
           </div>
           
@@ -202,7 +242,7 @@ const FilePreview = ({ url, serverUrl }) => {
                 ↷
               </button>
               <div className="h-px w-6 bg-gray-300 my-0.5"></div>
-              {scalePresets.map((preset) => (
+              {SCALE_PRESETS.map((preset) => (
                 <button
                   key={preset}
                   onClick={() => handlePresetScale(preset)}
@@ -243,6 +283,7 @@ const FilePreview = ({ url, serverUrl }) => {
           <Document
             file={serverUrl}
             onLoadSuccess={onDocumentLoadSuccess}
+            onLoadError={onDocumentLoadError}
             loading={
               <div className="flex items-center justify-center h-screen">
                 <div className="text-gray-500">加载 PDF...</div>
@@ -304,6 +345,22 @@ const FilePreview = ({ url, serverUrl }) => {
               >
                 ↓
               </button>
+              <div className="h-px w-6 bg-gray-300 my-0.5"></div>
+              {/* 缩放比例按钮 */}
+              {SCALE_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  onClick={() => handlePdfPresetScale(preset)}
+                  className={`w-7 h-7 text-[10px] rounded flex items-center justify-center transition-colors ${
+                    presetScale === preset
+                      ? 'bg-blue-500 text-white'
+                      : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                  }`}
+                  title={`${preset * 100}%`}
+                >
+                  {preset === 1.0 ? '100%' : `${preset * 100}%`}
+                </button>
+              ))}
               <div className="h-px w-6 bg-gray-300 my-0.5"></div>
               <button
                 onClick={() => setIsToolbarVisible(false)}

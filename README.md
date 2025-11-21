@@ -11,6 +11,7 @@
 - ✅ 侧边栏资源管理器，支持列表和历史记录
 - ✅ 美观的现代化 UI（Tailwind CSS + Lucide Icons）
 - ✅ iframe 缓存机制，切换不刷新
+- ✅ 可配置的目录监听功能，自动检测新增PDF文件
 
 ## 安装依赖
 
@@ -29,6 +30,46 @@ npm start
 - Electron 应用
 - Express 文件服务器（端口 8000）
 - WebSocket 服务器（端口 8001）
+
+## 目录监听功能（自动检测PDF文件）
+
+应用支持监听指定目录，当目录及其子目录中新增PDF文件时，自动将其添加到URL列表中。
+
+### 配置方法
+
+1. 复制配置文件示例：
+```bash
+cp config.example.json config.json
+```
+
+2. 编辑 `config.json` 文件：
+```json
+{
+  "watchDirectories": {
+    "enabled": true,
+    "directories": [
+      "/Users/yourname/Documents",
+      "/Users/yourname/Downloads"
+    ]
+  }
+}
+```
+
+3. 配置说明：
+   - `enabled`: 设置为 `true` 启用目录监听，`false` 禁用
+   - `directories`: 要监听的目录路径数组（支持多个目录）
+
+4. 重启应用后，监听功能会自动启动
+
+### 功能说明
+
+- ✅ 自动扫描配置目录中的所有PDF文件（包括子目录）
+- ✅ 实时监听新添加的PDF文件
+- ✅ 自动将新PDF文件添加到URL列表
+- ✅ 通过WebSocket实时通知所有客户端
+- ✅ 忽略隐藏文件（以 `.` 开头的文件）
+
+**注意**：请确保配置的目录路径存在且有读取权限。
 
 ## 通过 WebSocket 发送 URLs
 

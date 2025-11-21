@@ -1,26 +1,43 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import JSZip from 'jszip';
 import { getFileType, isImageFile, isPdfFile, isExcelFile } from '../utils/fileType';
 import FilePreview from './FilePreview';
 import ExcelPreview from './ExcelPreview';
 
-const ArchivePreview = ({ url, serverUrl }) => {
+const ArchivePreview = ({ url, serverUrl, onLoadStart, onLoadEnd, onError }) => {
   const [files, setFiles] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const [selectedFileUrl, setSelectedFileUrl] = useState(null);
 
+  // 文件选择处理函数
+  const handleFileSelect = useCallback(async (fileItem) => {
+    try {
+      setSelectedFile(fileItem);
+      const content = await fileItem.file.async('blob');
+      const blobUrl = URL.createObjectURL(content);
+      setSelectedFileUrl(blobUrl);
+    } catch (err) {
+      console.error('文件加载错误:', err);
+      setError('无法加载文件: ' + fileItem.name);
+    }
+  }, []);
+
   useEffect(() => {
     const extractArchive = async () => {
       try {
         setIsLoading(true);
         setError(null);
+        if (onLoadStart) onLoadStart();
 
         // 只支持 ZIP 文件（7Z 需要后端支持）
         if (!url.toLowerCase().endsWith('.zip')) {
-          setError('目前只支持 ZIP 文件解压，7Z 文件需要后端支持');
+          const errorMsg = '目前只支持 ZIP 文件解压，7Z 文件需要后端支持';
+          setError(errorMsg);
           setIsLoading(false);
+          if (onError) onError(errorMsg);
+          if (onLoadEnd) onLoadEnd();
           return;
         }
 
@@ -46,9 +63,13 @@ const ArchivePreview = ({ url, serverUrl }) => {
         if (fileList.length > 0) {
           handleFileSelect(fileList[0]);
         }
+        if (onLoadEnd) onLoadEnd();
       } catch (err) {
         console.error('解压错误:', err);
-        setError('无法解压文件: ' + err.message);
+        const errorMsg = '无法解压文件: ' + err.message;
+        setError(errorMsg);
+        if (onError) onError(errorMsg);
+        if (onLoadEnd) onLoadEnd();
       } finally {
         setIsLoading(false);
       }
@@ -57,19 +78,8 @@ const ArchivePreview = ({ url, serverUrl }) => {
     if (serverUrl) {
       extractArchive();
     }
-  }, [serverUrl, url]);
-
-  const handleFileSelect = async (fileItem) => {
-    try {
-      setSelectedFile(fileItem);
-      const content = await fileItem.file.async('blob');
-      const blobUrl = URL.createObjectURL(content);
-      setSelectedFileUrl(blobUrl);
-    } catch (err) {
-      console.error('文件加载错误:', err);
-      setError('无法加载文件: ' + fileItem.name);
-    }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverUrl, url, handleFileSelect]);
 
   const getFileIcon = (fileName) => {
     if (isImageFile(fileName)) return '🖼️';

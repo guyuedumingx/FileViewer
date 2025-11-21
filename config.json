@@ -1,0 +1,10 @@
+{
+  "watchDirectories": {
+    "enabled": false,
+    "directories": [
+      "/Users/yourname/Documents",
+      "/Users/yourname/Downloads"
+    ]
+  }
+}
+
